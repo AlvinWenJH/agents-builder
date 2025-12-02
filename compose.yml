@@ -1,0 +1,61 @@
+x-basic-config: &basic-config
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+      labels: "service,version"
+  networks:
+    - app
+  restart: unless-stopped
+  environment:
+    - PUID=1000
+    - PGID=1000
+    - TZ=Asia/Jakarta
+
+services:
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/api:/app/api
+      - ./backend/core:/app/core
+      - ./backend/services:/app/services
+    command: uv run uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    <<: *basic-config
+    env_file:
+      - ./backend/.env
+      - .env
+  
+  mongodb:
+    image: mongo:latest
+    <<: *basic-config
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  # postgres:
+  #   image: postgres:16-alpine
+  #   <<: *basic-config
+  #   environment:
+  #     - POSTGRES_USER=${POSTGRES_USER}
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+  #     - POSTGRES_DB=${POSTGRES_DB}
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+
+
+networks:
+  app:
+    name: app
+
+volumes:
+  postgres_data:
+  mongodb_data:
